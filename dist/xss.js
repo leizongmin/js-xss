@@ -518,9 +518,18 @@ function filterXSSWithResult(html, options) {
     }
   }
 
-  // Save any hooks the user may have already provided
-  var originalOnIgnoreTag = opts.onIgnoreTag;
-  var originalOnIgnoreTagAttr = opts.onIgnoreTagAttr;
+  // Save any caller-supplied hooks (own functions only; reading opts.*
+  // without hasOwnProperty would still pick up polluted Object.prototype callbacks).
+  var originalOnIgnoreTag =
+    Object.prototype.hasOwnProperty.call(opts, "onIgnoreTag") &&
+    typeof opts.onIgnoreTag === "function"
+      ? opts.onIgnoreTag
+      : null;
+  var originalOnIgnoreTagAttr =
+    Object.prototype.hasOwnProperty.call(opts, "onIgnoreTagAttr") &&
+    typeof opts.onIgnoreTagAttr === "function"
+      ? opts.onIgnoreTagAttr
+      : null;
 
   // Override onIgnoreTag to record removed tags
   opts.onIgnoreTag = function (tag, tagHtml, tagOptions) {
@@ -1079,18 +1088,29 @@ FilterXSS.prototype.process = function (html) {
   var cssFilter = me.cssFilter;
 
   // remove invisible characters
-  if (options.stripBlankChar) {
+  if (
+    Object.prototype.hasOwnProperty.call(options, "stripBlankChar") &&
+    options.stripBlankChar
+  ) {
     html = DEFAULT.stripBlankChar(html);
   }
 
   // remove html comments
-  if (!options.allowCommentTag) {
+  if (
+    !(
+      Object.prototype.hasOwnProperty.call(options, "allowCommentTag") &&
+      options.allowCommentTag
+    )
+  ) {
     html = DEFAULT.stripCommentTag(html);
   }
 
   // if enable stripIgnoreTagBody
   var stripIgnoreTagBody = false;
-  if (options.stripIgnoreTagBody) {
+  if (
+    Object.prototype.hasOwnProperty.call(options, "stripIgnoreTagBody") &&
+    options.stripIgnoreTagBody
+  ) {
     stripIgnoreTagBody = DEFAULT.StripTagBody(
       options.stripIgnoreTagBody,
       onIgnoreTag
