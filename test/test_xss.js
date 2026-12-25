@@ -607,6 +607,35 @@ describe("test XSS", function() {
         });
       }
     });
+
+    it("should ignore inherited allowCommentTag, stripBlankChar and stripIgnoreTagBody options", function() {
+      var commentHtml = "<!--<b>injected</b>-->hello";
+      var blankCharHtml = "a\u0000b";
+      var bodyHtml = "<x>keep</x>";
+
+      Object.prototype.allowCommentTag = true;
+      Object.prototype.stripBlankChar = true;
+      Object.prototype.stripIgnoreTagBody = true;
+
+      try {
+        assert.equal(xss(commentHtml), "hello");
+        assert.equal(xss(commentHtml, {}), "hello");
+        assert.equal(xss(blankCharHtml), "a\u0000b");
+        assert.equal(xss(bodyHtml), "&lt;x&gt;keep&lt;/x&gt;");
+
+        // Explicit own options should still work
+        assert.equal(
+          xss(commentHtml, { allowCommentTag: true }),
+          "&lt;!--<b>injected</b>--&gt;hello"
+        );
+        assert.equal(xss(blankCharHtml, { stripBlankChar: true }), "ab");
+        assert.equal(xss(bodyHtml, { stripIgnoreTagBody: true }), "");
+      } finally {
+        delete Object.prototype.allowCommentTag;
+        delete Object.prototype.stripBlankChar;
+        delete Object.prototype.stripIgnoreTagBody;
+      }
+    });
   });
 
   describe("undefined callback options fall back to defaults", function() {

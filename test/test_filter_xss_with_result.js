@@ -124,7 +124,8 @@ describe("filterXSSWithResult", function () {
   });
 
   it("should ignore inherited option properties", function () {
-    var html = "<p>text</p>";
+    var html = '<a href="https://example.com" onclick="alert(1)">x</a><script>y</script>';
+    var expected = xss(html);
     var called = {
       onTag: false,
       escapeHtml: false,
@@ -149,8 +150,14 @@ describe("filterXSSWithResult", function () {
     };
 
     try {
-      var result = xss.filterXSSWithResult(html, {});
-      assert.strictEqual(result.html, xss(html));
+      var resultWithOptions = xss.filterXSSWithResult(html, {});
+      assert.strictEqual(resultWithOptions.html, expected);
+      assert.strictEqual(resultWithOptions.removed.length, 3);
+
+      var resultWithoutOptions = xss.filterXSSWithResult(html);
+      assert.strictEqual(resultWithoutOptions.html, expected);
+      assert.strictEqual(resultWithoutOptions.removed.length, 3);
+
       assert.strictEqual(called.onTag, false);
       assert.strictEqual(called.escapeHtml, false);
       assert.strictEqual(called.onIgnoreTag, false);
@@ -161,5 +168,19 @@ describe("filterXSSWithResult", function () {
       delete Object.prototype.onIgnoreTag;
       delete Object.prototype.onIgnoreTagAttr;
     }
+  });
+
+  it("should fall back to defaults when onIgnoreTag or onIgnoreTagAttr is not a function", function () {
+    var html = '<a href="https://example.com" onclick="alert(1)">x</a><script>y</script>';
+    var expected = xss(html);
+
+    [undefined, null, true, "not-a-function"].forEach(function (value) {
+      var result = xss.filterXSSWithResult(html, {
+        onIgnoreTag: value,
+        onIgnoreTagAttr: value,
+      });
+      assert.strictEqual(result.html, expected);
+      assert.strictEqual(result.removed.length, 3);
+    });
   });
 });
